@@ -11,6 +11,11 @@ Required:
         - source_resource_ids (required)
 Optional:
     - tags
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -24,6 +29,37 @@ EOT
     ipfx_ingestion = object({
       source_resource_ids = set(string)
     })
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.network_function_collector_policies : (
+        can(regex("^[a-zA-Z0-9]([-._a-zA-Z0-9]{0,78}[a-zA-Z0-9_])?$", v.name))
+      )
+    ])
+    error_message = "The name can contain only letters, numbers, periods (.), hyphens (-),and underscores (_), up to 80 characters, and it must begin with a letter or number and end with a letter, number or underscore."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_function_collector_policies : (
+        alltrue([for x in v.ipfx_emission.destination_types : contains(["AzureMonitor"], x)])
+      )
+    ])
+    error_message = "must be one of: AzureMonitor"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_function_collector_policies : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 

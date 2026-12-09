@@ -13,5 +13,15 @@ resource "azurerm_network_function_collector_policy" "network_function_collector
   ipfx_ingestion {
     source_resource_ids = each.value.ipfx_ingestion.source_resource_ids
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
