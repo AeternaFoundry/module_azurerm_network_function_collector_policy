@@ -47,10 +47,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_function_collector_policies : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_function_collector_policies : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.traffic_collector_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_function_collector_policies : (
         alltrue([for x in v.ipfx_emission.destination_types : contains(["AzureMonitor"], x)])
       )
     ])
-    error_message = "must be one of: AzureMonitor"
+    error_message = "must be one of: \"AzureMonitor\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_function_collector_policies : (
+        alltrue([for x in v.ipfx_ingestion.source_resource_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -60,6 +84,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
